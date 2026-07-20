@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reel Sentiment Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#16130F;
+    --panel:#1F1912;
+    --panel-2:#271F16;
+    --gold:#E8B84B;
+    --gold-dim:#a5843a;
+    --crimson:#B2394A;
+    --crimson-dim:#7c2836;
+    --text:#F2EAD8;
+    --muted:#a89a82;
+    --line:#3A2F22;
+    --green:#7fae6f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top, #221b12 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:'Source Serif 4', Georgia, serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{font-family:'Oswald', 'Arial Narrow', sans-serif; letter-spacing:0.02em;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  /* ===== Marquee header ===== */
+  .marquee{
+    position:relative;
+    padding:34px 20px 22px;
+    text-align:center;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, #1c160f, transparent);
+    overflow:hidden;
+  }
+  .marquee-lights{
+    position:absolute; top:10px; left:0; right:0;
+    display:flex; justify-content:space-between; padding:0 14px;
+    pointer-events:none;
+  }
+  .marquee-lights span{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--gold);
+    box-shadow:0 0 6px 1px rgba(232,184,75,0.65);
+    opacity:0.85;
+    animation:blink 2.6s infinite ease-in-out;
+  }
+  .marquee-lights span:nth-child(odd){animation-delay:1.3s;}
+  @keyframes blink{ 0%,100%{opacity:0.25;} 50%{opacity:1;} }
+  @media (prefers-reduced-motion: reduce){ .marquee-lights span{animation:none;opacity:0.8;} }
+
+  .marquee h1{
+    font-size:clamp(28px,5vw,46px);
+    text-transform:uppercase;
+    margin:6px 0 4px;
+    letter-spacing:0.06em;
+    color:var(--gold);
+    text-shadow:0 0 22px rgba(232,184,75,0.25);
+  }
+  .marquee .sub{
+    color:var(--muted);
+    font-size:14px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:0.04em;
+  }
+  .marquee .eyebrow{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--crimson);
+    border:1px solid var(--crimson-dim);
+    padding:3px 10px;
+    border-radius:2px;
+    margin-bottom:10px;
+    text-transform:uppercase;
+  }
+
+  /* ===== Filmstrip tab nav ===== */
+  .reel-nav{
+    display:flex;
+    justify-content:center;
+    gap:0;
+    background:#0e0c09;
+    border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:10;
+  }
+  .reel-nav-inner{
+    display:flex;
+    max-width:900px;
+    width:100%;
+    position:relative;
+  }
+  .sprockets{
+    display:flex; gap:8px; align-items:center; padding:0 10px;
+  }
+  .sprockets span{width:5px;height:5px;border-radius:50%;background:var(--line);}
+  .tab{
+    flex:1;
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-family:'Oswald', sans-serif;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    font-size:13px;
+    padding:16px 8px 13px;
+    cursor:pointer;
+    border-bottom:3px solid transparent;
+    transition:color .2s, border-color .2s;
+  }
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--gold); border-bottom-color:var(--gold);}
+
+  main{max-width:900px;margin:0 auto;padding:34px 20px 80px;}
+  .screen{display:none; animation:fade .35s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  h2.section-title{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    font-size:22px;
+    color:var(--text);
+    margin:0 0 4px;
+    display:flex; align-items:center; gap:10px;
+  }
+  h2.section-title::before{
+    content:"";
+    width:18px;height:2px;background:var(--crimson);
+    display:inline-block;
+  }
+  .lede{color:var(--muted); font-size:15px; line-height:1.6; margin:0 0 26px;}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:22px 24px;
+    margin-bottom:20px;
+  }
+  .card h3{font-family:'Oswald',sans-serif; font-size:15px; text-transform:uppercase; letter-spacing:0.05em; margin:0 0 10px; color:var(--gold);}
+  .card p{font-size:14.5px; line-height:1.65; color:#dcd0ba; margin:0 0 8px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  @media (max-width:700px){ .grid2{grid-template-columns:1fr;} }
+
+  .pipeline{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px;}
+  .pipeline .step{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:4px;
+    padding:8px 12px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text);
+  }
+  .pipeline .arrow{color:var(--gold); font-size:14px;}
+
+  /* buttons */
+  .btn{
+    font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.06em;
+    font-size:13px; padding:11px 22px; border-radius:3px; border:1px solid var(--gold);
+    background:transparent; color:var(--gold); cursor:pointer; transition:all .15s;
+  }
+  .btn:hover{background:var(--gold); color:#181310;}
+  .btn.primary{background:var(--crimson); border-color:var(--crimson); color:#fff2ea;}
+  .btn.primary:hover{background:#c94456; border-color:#c94456;}
+  .btn:disabled{opacity:0.4; cursor:default;}
+  .btn:disabled:hover{background:transparent;color:var(--gold);}
+
+  /* method chips */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; padding:5px 10px;
+    border:1px solid var(--line); border-radius:20px; color:var(--muted);
+  }
+  .chip.b1{border-color:#5d7ea0; color:#8fb3d6;}
+  .chip.b2{border-color:#5d7ea0; color:#8fb3d6; background:rgba(93,126,160,0.12);}
+  .chip.n1{border-color:#7fae6f; color:#a4cf95;}
+  .chip.n2{border-color:#7fae6f; color:#a4cf95; background:rgba(127,174,111,0.12);}
+
+  table.compare{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:14px;}
+  table.compare th, table.compare td{padding:8px 10px; text-align:left; border-bottom:1px solid var(--line);}
+  table.compare th{font-family:'Oswald',sans-serif; text-transform:uppercase; font-size:11px; letter-spacing:0.05em; color:var(--muted);}
+  table.compare td.mono{font-family:'IBM Plex Mono',monospace;}
+
+  canvas{display:block; max-width:100%; background:var(--panel-2); border-radius:4px; border:1px solid var(--line);}
+
+  textarea, select, input[type=text]{
+    width:100%; background:#100d09; border:1px solid var(--line); color:var(--text);
+    font-family:'Source Serif 4',serif; font-size:15px; padding:12px 14px; border-radius:4px;
+    resize:vertical;
+  }
+  textarea:focus, select:focus, input:focus{outline:2px solid var(--gold); outline-offset:1px;}
+  label.field-label{display:block; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted); margin:0 0 6px;}
+
+  .result-banner{
+    display:flex; align-items:center; gap:18px; padding:20px; border-radius:6px;
+    border:1px solid var(--line); margin-top:18px; background:var(--panel-2);
+  }
+  .result-score{font-family:'Oswald',sans-serif; font-size:40px; color:var(--gold); min-width:64px;}
+  .stars{font-size:18px; letter-spacing:2px; color:var(--gold);}
+  .result-label{font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.04em; font-size:16px;}
+
+  .prob-row{display:flex; align-items:center; gap:10px; margin:6px 0; font-family:'IBM Plex Mono',monospace; font-size:12px;}
+  .prob-row .lab{width:120px; color:var(--muted); flex-shrink:0;}
+  .prob-bar-track{flex:1; height:10px; background:#100d09; border-radius:6px; overflow:hidden;}
+  .prob-bar-fill{height:100%; background:linear-gradient(90deg, var(--crimson-dim), var(--gold));}
+  .prob-row .pct{width:44px; text-align:right; color:var(--text);}
+
+  .punchcard{
+    margin-top:16px; padding:16px; background:#100d09; border:1px solid var(--line); border-radius:4px;
+    display:grid; grid-template-columns:repeat(auto-fill, 10px); gap:4px;
+  }
+  .punchcard .hole{width:8px; height:8px; border-radius:50%; background:#2a2318;}
+  .punchcard .hole.lit{background:var(--gold); box-shadow:0 0 4px rgba(232,184,75,0.8);}
+
+  .note{font-size:12.5px; color:var(--muted); font-family:'IBM Plex Mono',monospace; margin-top:10px; line-height:1.6;}
+  .status-line{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--green); min-height:18px; margin-top:10px;}
+  .warn{color:var(--crimson);}
+
+  footer{text-align:center; padding:26px 20px; color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:11.5px; border-top:1px solid var(--line);}
+</style>
+</head>
+<body>
+
+<div class="marquee">
+  <div class="marquee-lights">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div class="eyebrow">Now Screening</div>
+  <h1>Reel Sentiment Lab</h1>
+  <div class="sub">a five-star classifier, built frame by frame from bag-of-words &amp; n-grams</div>
+</div>
+
+<div class="reel-nav">
+  <div class="reel-nav-inner">
+    <div class="sprockets"><span></span><span></span><span></span></div>
+    <button class="tab active" data-screen="overview">Overview</button>
+    <button class="tab" data-screen="lab">The Lab</button>
+    <button class="tab" data-screen="predict">Predictor</button>
+    <div class="sprockets"><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<main>
+
+  <!-- ===================== OVERVIEW ===================== -->
+  <section class="screen active" id="screen-overview">
+    <h2 class="section-title">What's playing</h2>
+    <p class="lede">A softmax regression classifier — written from scratch, no ML libraries — rates short review phrases on a five-point scale, from a total pan to a rave. This site trains it live, right in your browser, and lets you compare how it performs depending on how the text gets turned into numbers first.</p>
+
+    <div class="card">
+      <h3>The pipeline</h3>
+      <p>Every phrase runs through the same three stops before it reaches the classifier:</p>
+      <div class="pipeline">
+        <div class="step">raw text</div><div class="arrow">&#8594;</div>
+        <div class="step">tokenize + lowercase</div><div class="arrow">&#8594;</div>
+        <div class="step">vectorize (4 methods)</div><div class="arrow">&#8594;</div>
+        <div class="step">softmax regression</div><div class="arrow">&#8594;</div>
+        <div class="step">1&ndash;5 star verdict</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Bag-of-Words</h3>
+        <p>Counts how many times each vocabulary word appears in a phrase. Simple, fast, and blind to word order &mdash; "not good" and "good" both light up the word "good."</p>
+        <div class="chips"><span class="chip b1">classic: raw counts</span></div>
+      </div>
+      <div class="card">
+        <h3>Weighted Bag-of-Words <span style="color:var(--muted); font-size:11px;">(extended)</span></h3>
+        <p>Same vocabulary, but each count is reweighted by TF&ndash;IDF, so words that show up in almost every phrase (like "the" or "film") get turned down, and words that are rarer and more distinctive get turned up. Rare vocabulary is also pruned so noise doesn't dominate.</p>
+        <div class="chips"><span class="chip b2">extended: TF&ndash;IDF + pruning</span></div>
+      </div>
+      <div class="card">
+        <h3>N&#8209;Gram</h3>
+        <p>Looks at single words and word pairs ("not good" becomes its own feature, separate from "good" alone), so it can catch some word-order and negation patterns that Bag-of-Words misses.</p>
+        <div class="chips"><span class="chip n1">classic: binary presence, uni + bi-gram</span></div>
+      </div>
+      <div class="card">
+        <h3>Weighted N&#8209;Gram <span style="color:var(--muted); font-size:11px;">(extended)</span></h3>
+        <p>Extends the n-gram features the same way: TF&ndash;IDF weighting instead of a plain 0/1 flag, plus document-frequency pruning so one-off phrases don't bloat the vocabulary.</p>
+        <div class="chips"><span class="chip n2">extended: TF&ndash;IDF + pruning</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Try it</h3>
+      <p>Head to <strong>The Lab</strong> to train all four feature methods on a small sample of review phrases and compare their loss curves and accuracy. Then jump to the <strong>Predictor</strong> to rate a review of your own.</p>
+    </div>
+  </section>
+
+  <!-- ===================== LAB ===================== -->
+  <section class="screen" id="screen-lab">
+    <h2 class="section-title">The Lab</h2>
+    <p class="lede">Trains four softmax regression models &mdash; one per feature method &mdash; on the same 125-phrase sample set (25 phrases across each of 5 star ratings), then compares them head to head. Training happens entirely in your browser.</p>
+
+    <div class="card">
+      <h3>Run the experiment</h3>
+      <p>Batch gradient descent, same learning rate and epoch count for all four, so the comparison is apples to apples.</p>
+      <button class="btn primary" id="train-btn">Train all 4 models</button>
+      <div class="status-line" id="train-status"></div>
+    </div>
+
+    <div class="card" id="results-card" style="display:none;">
+      <h3>Loss over training</h3>
+      <canvas id="loss-canvas" width="820" height="260"></canvas>
+      <div class="chips" style="margin-top:12px;">
+        <span class="chip b1">&mdash; Bag-of-Words</span>
+        <span class="chip b2">&mdash; Weighted Bag-of-Words</span>
+        <span class="chip n1">&mdash; N-Gram</span>
+        <span class="chip n2">&mdash; Weighted N-Gram</span>
+      </div>
+    </div>
+
+    <div class="card" id="table-card" style="display:none;">
+      <h3>Results</h3>
+      <table class="compare">
+        <thead><tr><th>Method</th><th>Vocab size</th><th>Train accuracy</th><th>Test accuracy</th><th>Final loss</th></tr></thead>
+        <tbody id="results-tbody"></tbody>
+      </table>
+      <div class="note">Trained on 100 phrases, tested on 25 held-out phrases. Small sample &mdash; treat the numbers as illustrative, not a benchmark.</div>
+    </div>
+  </section>
+
+  <!-- ===================== PREDICT ===================== -->
+  <section class="screen" id="screen-predict">
+    <h2 class="section-title">Predictor</h2>
+    <p class="lede">Write a short review. The model you pick will rate it from 1 (pan) to 5 (rave) stars.</p>
+
+    <div class="card">
+      <label class="field-label" for="model-select">Feature method</label>
+      <select id="model-select">
+        <option value="bow">Bag-of-Words</option>
+        <option value="bowx">Weighted Bag-of-Words (extended)</option>
+        <option value="ngram">N-Gram</option>
+        <option value="ngramx">Weighted N-Gram (extended)</option>
+      </select>
+      <div style="height:14px;"></div>
+      <label class="field-label" for="review-input">Your review</label>
+      <textarea id="review-input" rows="3" placeholder="e.g. a well crafted story with genuine heart">a well crafted story with genuine heart</textarea>
+      <div style="height:14px;"></div>
+      <button class="btn primary" id="predict-btn">Rate this review</button>
+      <div class="status-line" id="predict-status">Train the models in The Lab first.</div>
+    </div>
+
+    <div class="card" id="predict-result-card" style="display:none;">
+      <h3>Verdict</h3>
+      <div class="result-banner">
+        <div class="result-score" id="result-score">&mdash;</div>
+        <div>
+          <div class="stars" id="result-stars"></div>
+          <div class="result-label" id="result-label"></div>
+        </div>
+      </div>
+      <div style="margin-top:18px;" id="prob-bars"></div>
+      <h3 style="margin-top:22px;">Which words the model saw</h3>
+      <div class="punchcard" id="punchcard"></div>
+      <div class="note">Lit holes are vocabulary slots activated by your text under the selected method.</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Reel Sentiment Lab &mdash; softmax regression, trained live in your browser &middot; sample data is synthetic, not real critic reviews</footer>
+
+<script>
+/* ============================= DATA ============================= */
+const RAW_DATA = [
+[0,"a tedious mess with no redeeming qualities"],[0,"painfully dull and utterly forgettable"],
+[0,"an insult to the audience's intelligence"],[0,"flat characters and a lazy plot"],
+[0,"a chore to sit through from start to end"],[0,"shockingly bad acting throughout"],
+[0,"the plot collapses under its own weight"],[0,"a waste of two hours"],
+[0,"clumsy dialogue ruins every scene"],[0,"dreadfully slow and pointless"],
+[0,"the worst film of the year"],[0,"an empty spectacle with nothing to say"],
+[0,"amateurish direction sinks the story"],[0,"a hollow imitation of better movies"],
+[0,"grating performances and a thin script"],[0,"utterly incoherent from beginning to end"],
+[0,"nothing here feels earned or real"],[0,"a lifeless retread of tired tropes"],
+[0,"the jokes fall completely flat"],[0,"an exhausting slog with no payoff"],
+[0,"poorly edited and badly paced"],[0,"characters make no sense and neither does the plot"],
+[0,"a disaster from the opening scene"],[0,"so boring it becomes unbearable"],
+[0,"cheap effects and cheaper writing"],
+[1,"the pacing drags in the second half"],[1,"a few good ideas buried in a messy script"],
+[1,"disappointing given the talent involved"],[1,"the humor mostly misses the mark"],
+[1,"an uneven film that never finds its footing"],[1,"some strong visuals cannot save a weak story"],
+[1,"the lead performance feels phoned in"],[1,"predictable twists undercut the tension"],
+[1,"a forgettable entry in the genre"],[1,"too long and thinly plotted"],
+[1,"the dialogue often feels stilted"],[1,"promising premise wasted on a dull execution"],
+[1,"lacks the energy of the director's earlier work"],[1,"the second act loses momentum badly"],
+[1,"flat cinematography drains the drama"],[1,"a mediocre script holds back a talented cast"],
+[1,"the ending feels rushed and unsatisfying"],[1,"some laughs but mostly forgettable"],
+[1,"style over substance throughout"],[1,"the villain is underwritten and dull"],
+[1,"occasionally clever but mostly tiresome"],[1,"the romance feels forced and unconvincing"],
+[1,"not enough story to fill the runtime"],[1,"a so so sequel that adds little"],
+[1,"competent but uninspired filmmaking"],
+[2,"a decent watch if you have nothing else planned"],[2,"some parts work better than others"],
+[2,"neither impressive nor terrible just average"],[2,"an okay film with a few memorable moments"],
+[2,"does exactly what you expect and little more"],[2,"watchable but ultimately forgettable"],
+[2,"a mixed bag of good and bad choices"],[2,"fine performances in a middling story"],
+[2,"passable entertainment for a rainy afternoon"],[2,"some solid moments amid the filler"],
+[2,"it has its moments but nothing special"],[2,"a serviceable if unremarkable thriller"],
+[2,"reasonably entertaining without being memorable"],[2,"a middle of the road effort overall"],
+[2,"competent craftsmanship without much ambition"],[2,"an average sequel that plays it safe"],
+[2,"some clever ideas mixed with familiar beats"],[2,"not bad not great just there"],
+[2,"a straightforward story told adequately"],[2,"fairly standard genre fare"],
+[2,"works fine as background entertainment"],[2,"an inoffensive but unmemorable film"],
+[2,"the film coasts on familiar territory"],[2,"moderately engaging for most of its runtime"],
+[2,"a fair if unspectacular effort"],
+[3,"a well crafted story with genuine heart"],[3,"strong performances carry the film"],
+[3,"a fun and engaging ride from start to finish"],[3,"smart writing elevates familiar material"],
+[3,"the chemistry between the leads is wonderful"],[3,"a visually striking film with real emotion"],
+[3,"confident direction and a sharp script"],[3,"an enjoyable film with plenty of surprises"],
+[3,"the humor lands more often than not"],[3,"a solid entry that fans will enjoy"],
+[3,"well paced and consistently entertaining"],[3,"the cast brings real warmth to the story"],
+[3,"a satisfying and well told story"],[3,"clever plotting keeps the tension alive"],
+[3,"a charming film with a lot of heart"],[3,"the score beautifully complements the story"],
+[3,"sharp dialogue and memorable characters"],[3,"a thoughtful film that rewards attention"],
+[3,"the direction is confident and assured"],[3,"an impressive step forward for the director"],
+[3,"a compelling story told with skill"],[3,"strong writing and even stronger performances"],
+[3,"a rewarding watch with real substance"],[3,"a well balanced blend of humor and heart"],
+[3,"genuinely moving without being manipulative"],
+[4,"an absolute masterpiece from start to finish"],[4,"a stunning achievement in every sense"],
+[4,"one of the best films of the year"],[4,"a breathtaking and unforgettable experience"],
+[4,"flawless performances and masterful direction"],[4,"a triumph of storytelling and craft"],
+[4,"utterly captivating from the first frame"],[4,"a profound and deeply moving film"],
+[4,"extraordinary in every possible way"],[4,"a dazzling and unforgettable masterpiece"],
+[4,"brilliant writing and phenomenal performances"],[4,"a truly remarkable cinematic achievement"],
+[4,"spectacular visuals paired with a powerful story"],[4,"an emotional tour de force"],
+[4,"a landmark film that will be remembered for years"],[4,"impeccable direction and a stunning script"],
+[4,"a rare and beautiful piece of filmmaking"],[4,"the performances are nothing short of extraordinary"],
+[4,"a masterclass in storytelling"],[4,"an unforgettable and deeply satisfying film"],
+[4,"a triumphant and exhilarating achievement"],[4,"brilliantly acted and beautifully directed"],
+[4,"a film that lingers long after the credits roll"],[4,"astonishing in its ambition and execution"],
+[4,"a perfect blend of heart and craft"]
+];
+const LABELS = ["Pan","Weak","Mixed","Good","Rave"];
+
+/* ============================= HELPERS ============================= */
+function tokenize(text){
+  return text.toLowerCase().replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(Boolean);
+}
+function seededShuffle(arr, seed){
+  const a = arr.slice();
+  let s = seed;
+  for(let i=a.length-1;i>0;i--){
+    s = (s*9301+49297)%233280;
+    const j = Math.floor((s/233280)*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function splitData(){
+  const idx = seededShuffle([...Array(RAW_DATA.length).keys()], 42);
+  const nTest = 25;
+  const testIdx = idx.slice(0,nTest);
+  const trainIdx = idx.slice(nTest);
+  return {
+    train: trainIdx.map(i=>RAW_DATA[i]),
+    test: testIdx.map(i=>RAW_DATA[i])
+  };
+}
+function ngramsOf(tokens, n){
+  const out = [];
+  for(let i=0;i<=tokens.length-n;i++) out.push(tokens.slice(i,i+n).join("_"));
+  return out;
+}
+function docNgrams(tokens){ return [...ngramsOf(tokens,1), ...ngramsOf(tokens,2)]; }
+
+/* Build vocab from token lists, capped, sorted by document frequency desc */
+function buildVocab(docTermLists, maxSize, minDf){
+  const df = {};
+  docTermLists.forEach(terms=>{
+    new Set(terms).forEach(t=> df[t]=(df[t]||0)+1 );
+  });
+  let entries = Object.entries(df).filter(([t,c])=>c>=minDf);
+  entries.sort((a,b)=> b[1]-a[1]);
+  entries = entries.slice(0, maxSize);
+  const vocab = {};
+  entries.forEach(([t],i)=> vocab[t]=i );
+  return {vocab, df};
+}
+function vectorCount(terms, vocab){
+  const v = new Array(Object.keys(vocab).length).fill(0);
+  terms.forEach(t=>{ if(t in vocab) v[vocab[t]] += 1; });
+  return v;
+}
+function vectorBinary(terms, vocab){
+  const v = new Array(Object.keys(vocab).length).fill(0);
+  terms.forEach(t=>{ if(t in vocab) v[vocab[t]] = 1; });
+  return v;
+}
+function vectorTfidf(terms, vocab, idf){
+  const size = Object.keys(vocab).length;
+  const v = new Array(size).fill(0);
+  const tf = {};
+  terms.forEach(t=>{ if(t in vocab) tf[t]=(tf[t]||0)+1; });
+  const total = terms.length || 1;
+  Object.entries(tf).forEach(([t,c])=>{
+    v[vocab[t]] = (c/total) * idf[t];
+  });
+  return v;
+}
+function computeIdf(docTermLists, vocab, df, nDocs){
+  const idf = {};
+  Object.keys(vocab).forEach(t=>{
+    idf[t] = Math.log((nDocs+1)/((df[t]||0)+1)) + 1;
+  });
+  return idf;
+}
+
+/* ============================= SOFTMAX REGRESSION ============================= */
+function softmaxRow(row){
+  const m = Math.max(...row);
+  const ex = row.map(x=>Math.exp(x-m));
+  const s = ex.reduce((a,b)=>a+b,0);
+  return ex.map(x=>x/s);
+}
+class SoftmaxRegression{
+  constructor(numClasses, dim){
+    this.C = numClasses; this.m = dim;
+    this.W = Array.from({length:numClasses}, ()=> Array.from({length:dim}, ()=> (Math.random()-0.5)*0.1));
+  }
+  probsFor(x){
+    const row = this.W.map(wc => wc.reduce((s,w,j)=> s + w*x[j], 0));
+    return softmaxRow(row);
+  }
+  fit(X, y, lr, epochs){
+    const n = X.length;
+    const history = [];
+    for(let e=0;e<epochs;e++){
+      const grad = Array.from({length:this.C}, ()=> new Array(this.m).fill(0));
+      let loss = 0;
+      for(let i=0;i<n;i++){
+        const p = this.probsFor(X[i]);
+        loss += -Math.log(Math.max(p[y[i]], 1e-12));
+        for(let c=0;c<this.C;c++){
+          const err = (c===y[i]?1:0) - p[c];
+          const xi = X[i];
+          const gc = grad[c];
+          for(let j=0;j<this.m;j++) gc[j] += err*xi[j];
+        }
+      }
+      for(let c=0;c<this.C;c++)
+        for(let j=0;j<this.m;j++)
+          this.W[c][j] += lr * grad[c][j] / n;
+      loss/=n;
+      history.push(loss);
+    }
+    return history;
+  }
+  predict(x){
+    const p = this.probsFor(x);
+    let best=0; for(let c=1;c<p.length;c++) if(p[c]>p[best]) best=c;
+    return {label:best, probs:p};
+  }
+  score(X,y){
+    let correct=0;
+    for(let i=0;i<X.length;i++) if(this.predict(X[i]).label===y[i]) correct++;
+    return correct/X.length;
+  }
+}
+
+/* ============================= TRAINING STATE ============================= */
+const STATE = {trained:false, methods:{}};
+const METHOD_DEFS = [
+  {key:"bow",   name:"Bag-of-Words",            color:"#8fb3d6", terms:t=>t,           vec:"count",  maxVocab:220, minDf:1},
+  {key:"bowx",  name:"Weighted Bag-of-Words",   color:"#5d7ea0", terms:t=>t,           vec:"tfidf",  maxVocab:220, minDf:2},
+  {key:"ngram", name:"N-Gram",                  color:"#a4cf95", terms:docNgrams,      vec:"binary", maxVocab:260, minDf:1},
+  {key:"ngramx",name:"Weighted N-Gram",         color:"#7fae6f", terms:docNgrams,      vec:"tfidf",  maxVocab:260, minDf:2},
+];
+
+function trainAll(){
+  const {train, test} = splitData();
+  const trainTokens = train.map(([y,text])=>tokenize(text));
+  const testTokens  = test.map(([y,text])=>tokenize(text));
+  const yTrain = train.map(([y])=>y);
+  const yTest  = test.map(([y])=>y);
+
+  const results = [];
+  METHOD_DEFS.forEach(def=>{
+    const trainTerms = trainTokens.map(def.terms);
+    const testTerms  = testTokens.map(def.terms);
+    const {vocab, df} = buildVocab(trainTerms, def.maxVocab, def.minDf);
+    const idf = computeIdf(trainTerms, vocab, df, trainTerms.length);
+
+    const vecFn = (terms)=>{
+      if(def.vec==="count") return vectorCount(terms, vocab);
+      if(def.vec==="binary") return vectorBinary(terms, vocab);
+      return vectorTfidf(terms, vocab, idf);
+    };
+    const Xtr = trainTerms.map(vecFn);
+    const Xte = testTerms.map(vecFn);
+
+    const model = new SoftmaxRegression(5, Object.keys(vocab).length);
+    const history = model.fit(Xtr, yTrain, 0.6, 120);
+    const trainAcc = model.score(Xtr, yTrain);
+    const testAcc = model.score(Xte, yTest);
+
+    STATE.methods[def.key] = {def, vocab, idf, vecFn, model};
+    results.push({def, vocabSize:Object.keys(vocab).length, trainAcc, testAcc, history});
+  });
+  STATE.trained = true;
+  return results;
+}
+
+/* ============================= UI: NAV ============================= */
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("screen-"+btn.dataset.screen).classList.add("active");
+  });
+});
+
+/* ============================= UI: LAB ============================= */
+document.getElementById("train-btn").addEventListener("click", ()=>{
+  const statusEl = document.getElementById("train-status");
+  const btn = document.getElementById("train-btn");
+  btn.disabled = true;
+  statusEl.textContent = "Training four models on 100 phrases...";
+  setTimeout(()=>{
+    const results = trainAll();
+    statusEl.textContent = "Done. Trained on 100 phrases, tested on 25 held-out phrases.";
+    btn.disabled = false;
+    renderResults(results);
+    document.getElementById("predict-status").textContent = "Models ready — pick a method and rate a review.";
+  }, 30);
+});
+
+function renderResults(results){
+  document.getElementById("results-card").style.display = "block";
+  document.getElementById("table-card").style.display = "block";
+
+  const tbody = document.getElementById("results-tbody");
+  tbody.innerHTML = "";
+  results.forEach(r=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${r.def.name}</td><td class="mono">${r.vocabSize}</td>
+      <td class="mono">${(r.trainAcc*100).toFixed(1)}%</td>
+      <td class="mono">${(r.testAcc*100).toFixed(1)}%</td>
+      <td class="mono">${r.history[r.history.length-1].toFixed(3)}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  const canvas = document.getElementById("loss-canvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const pad = {l:40,r:16,t:16,b:26};
+  const w = canvas.width - pad.l - pad.r;
+  const h = canvas.height - pad.t - pad.b;
+  const maxLoss = Math.max(...results.flatMap(r=>r.history)) * 1.05;
+  const epochs = results[0].history.length;
+
+  // axes
+  ctx.strokeStyle = "#3A2F22"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,pad.t+h); ctx.lineTo(pad.l+w,pad.t+h); ctx.stroke();
+  ctx.fillStyle = "#a89a82"; ctx.font = "11px IBM Plex Mono, monospace";
+  ctx.fillText("0", pad.l-4, pad.t+h+14);
+  ctx.fillText(maxLoss.toFixed(1), 4, pad.t+8);
+  ctx.fillText(String(epochs), pad.l+w-14, pad.t+h+14);
+  ctx.fillText("epoch", pad.l+w/2-14, pad.t+h+22);
+
+  results.forEach(r=>{
+    ctx.strokeStyle = r.def.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    r.history.forEach((loss,i)=>{
+      const x = pad.l + (i/(epochs-1))*w;
+      const y = pad.t + h - (loss/maxLoss)*h;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  });
+}
+
+/* ============================= UI: PREDICT ============================= */
+document.getElementById("predict-btn").addEventListener("click", ()=>{
+  const statusEl = document.getElementById("predict-status");
+  if(!STATE.trained){
+    statusEl.textContent = "Train the models in The Lab first.";
+    statusEl.classList.add("warn");
+    return;
+  }
+  statusEl.classList.remove("warn");
+  const methodKey = document.getElementById("model-select").value;
+  const text = document.getElementById("review-input").value.trim();
+  if(!text){ statusEl.textContent = "Type a review first."; return; }
+
+  const m = STATE.methods[methodKey];
+  const tokens = tokenize(text);
+  const terms = m.def.terms(tokens);
+  const vec = m.vecFn(terms);
+  const {label, probs} = m.model.predict(vec);
+
+  document.getElementById("predict-result-card").style.display = "block";
+  document.getElementById("result-score").textContent = (label+1);
+  document.getElementById("result-stars").textContent = "\u2605".repeat(label+1) + "\u2606".repeat(4-label);
+  document.getElementById("result-label").textContent = LABELS[label];
+
+  const probBars = document.getElementById("prob-bars");
+  probBars.innerHTML = "";
+  probs.forEach((p,i)=>{
+    const row = document.createElement("div");
+    row.className = "prob-row";
+    row.innerHTML = `<div class="lab">${LABELS[i]}</div>
+      <div class="prob-bar-track"><div class="prob-bar-fill" style="width:${(p*100).toFixed(1)}%"></div></div>
+      <div class="pct">${(p*100).toFixed(1)}%</div>`;
+    probBars.appendChild(row);
+  });
+
+  const card = document.getElementById("punchcard");
+  card.innerHTML = "";
+  const vocabSize = Object.keys(m.vocab).length;
+  const activeSet = new Set(terms.filter(t=> t in m.vocab));
+  const activeIdx = new Set([...activeSet].map(t=>m.vocab[t]));
+  for(let i=0;i<vocabSize;i++){
+    const hole = document.createElement("div");
+    hole.className = "hole" + (activeIdx.has(i) ? " lit" : "");
+    card.appendChild(hole);
+  }
+  statusEl.textContent = "Rated using " + m.def.name + ".";
+});
+</script>
+</body>
+</html>
